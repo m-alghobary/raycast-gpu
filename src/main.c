@@ -1,3 +1,4 @@
+#include <math.h>
 #include <raylib.h>
 #include <raymath.h>
 
@@ -23,7 +24,7 @@ MainCamera camera = {
 bool mouseActive = false;
 float yaw = 0, pitch = 0;
 bool update_camera(float dt, MainCamera* camera) {
-    float speed = 1.0f * dt;
+    float speed = 1.5f * dt;
     float rotationSpeed = 0.002f;
     bool cameraMoved = false;
 
@@ -55,6 +56,16 @@ bool update_camera(float dt, MainCamera* camera) {
 
     if (IsKeyDown(KEY_A)) {
         camera->position = Vector3Add(camera->position, Vector3Scale(right, -speed));
+        cameraMoved = true;
+    }
+
+    if (IsKeyDown(KEY_E)) {
+        camera->position = Vector3Add(camera->position, Vector3Scale(camera->up, speed));
+        cameraMoved = true;
+    }
+
+    if (IsKeyDown(KEY_Q)) {
+        camera->position = Vector3Add(camera->position, Vector3Scale(camera->up, -speed));
         cameraMoved = true;
     }
 
@@ -107,8 +118,9 @@ int main() {
     int camUpLoc = GetShaderLocation(shader, "cameraUp");
     SetShaderValue(shader, camUpLoc, &camera.up, SHADER_UNIFORM_VEC3);
 
-    int fovLoc = GetShaderLocation(shader, "fovy");
-    SetShaderValue(shader, fovLoc, &camera.fovy, SHADER_UNIFORM_FLOAT);
+    int focalLoc = GetShaderLocation(shader, "focalLength");
+    float focalLength = 1.0 / tanf(camera.fovy * DEG2RAD * 0.5);
+    SetShaderValue(shader, focalLoc, &focalLength, SHADER_UNIFORM_FLOAT);
 
     while (!WindowShouldClose()) {
         float dt = GetFrameTime();

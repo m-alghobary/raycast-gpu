@@ -5,7 +5,7 @@ uniform vec3 cameraPos;
 uniform vec3 cameraForward;
 uniform vec3 cameraRight;
 uniform vec3 cameraUp;
-uniform float fovy;
+uniform float focalLength;
 
 out vec4 finalColor;
 
@@ -38,15 +38,31 @@ struct Material {
 vec3 skyColor = {0.6f, 0.7f, 0.9f};
 vec3 lightPos = {3.0, 10.0, 5.0};
 
-Sphere spheres[2] = {
-    Sphere(vec3(0.0, 2.5, 0.0), 2.0, 0),
+Sphere spheres[] = {
+    Sphere(vec3(0.0, 1.0, 0.0), 2.0, 0),
     Sphere(vec3(0.0, -101.0, 0.0), 100.0, 1)
 };
 
-Material materials[2] = {
+Material materials[] = {
     Material(vec3(1.0, 0.5, 0.5), 0.0, 0.0),
-    Material(vec3(0.5, 0.0, 0.5), 0.0, 0.0),
+    Material(vec3(0.5, 0.0, 0.5), 0.1, 0.0),
 };
+
+float rand(vec2 n) {
+    return fract(sin(dot(n, vec2(12.9898, 4.1414))) * 43758.5453);
+}
+
+vec3 rand_vec3(vec2 seed) {
+    float z = rand(seed) * 2.0 - 1.0;
+    float a = rand(seed + 1.0) * 6.2831853;
+    float r = sqrt(1.0 - z*z);
+
+    return vec3(
+        r * cos(a),
+        r * sin(a),
+        z
+    );
+}
 
 vec2 to_ndc(vec2 coord) {
     vec2 uv = (gl_FragCoord.xy / resolution) * 2.0 - 1.0; // Normalize to range [-1, 1]
@@ -100,7 +116,6 @@ RayHit trace_ray(Ray ray) {
 }
 
 vec3 trace_color(vec2 uv) {
-    float focalLength = 1.0 / tan(radians(fovy) * 0.5);
     vec3 rayDir = normalize(uv.x * cameraRight + uv.y * cameraUp + focalLength * cameraForward);
     Ray ray = Ray(cameraPos, rayDir);
 
@@ -125,7 +140,8 @@ vec3 trace_color(vec2 uv) {
         multiplier *= 0.5f;
 
         ray.origin = hit.position + hit.normal * 0.0001; // the small offset to prevent self-intersection.
-        ray.direction = reflect(ray.direction, hit.normal);
+        vec3 normal = hit.normal + rand_vec3(uv) * material.roughness;
+        ray.direction = reflect(ray.direction, normal);
     }
 
     return color;
