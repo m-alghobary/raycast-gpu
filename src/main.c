@@ -1,5 +1,6 @@
 #include <math.h>
 #include <raylib.h>
+#include <rlgl.h>
 #include <raymath.h>
 
 #define W_WIDTH 1200
@@ -98,7 +99,14 @@ bool update_camera(float dt, MainCamera* camera) {
 
 int main() {
     InitWindow(W_WIDTH, W_HEIGHT, "Raycast GPU");
-    SetTargetFPS(120);
+    SetTargetFPS(60);
+
+    int frameIndex = 0;
+    RenderTexture2D frameA = LoadRenderTexture(W_WIDTH, W_HEIGHT);
+    RenderTexture2D frameB = LoadRenderTexture(W_WIDTH, W_HEIGHT);
+    
+    SetTextureFilter(frameA.texture, TEXTURE_FILTER_POINT);
+    SetTextureFilter(frameB.texture, TEXTURE_FILTER_POINT);
 
     Shader shader = LoadShader(0, "shaders/fragment.glsl");
 
@@ -122,24 +130,48 @@ int main() {
     float focalLength = 1.0 / tanf(camera.fovy * DEG2RAD * 0.5);
     SetShaderValue(shader, focalLoc, &focalLength, SHADER_UNIFORM_FLOAT);
 
+    int frameIndexLoc = GetShaderLocation(shader, "frameIndex");
+    SetShaderValue(shader, frameIndexLoc, &frameIndex, SHADER_UNIFORM_INT);
+
+    int prevFrameLoc = GetShaderLocation(shader, "prevFrame");
+
     while (!WindowShouldClose()) {
         float dt = GetFrameTime();
-        update_camera(dt, &camera);
+        if(update_camera(dt, &camera)) {
+            frameIndex = 0;
+            SetShaderValue(shader, camPosLoc, &camera.position, SHADER_UNIFORM_VEC3);
+            SetShaderValue(shader, camForwardLoc, &camera.forward, SHADER_UNIFORM_VEC3);
+            SetShaderValue(shader, camRightLoc, &camera.right, SHADER_UNIFORM_VEC3);
+            SetShaderValue(shader, camUpLoc, &camera.up, SHADER_UNIFORM_VEC3);
+        }
 
-        SetShaderValue(shader, camPosLoc, &camera.position, SHADER_UNIFORM_VEC3);
-        SetShaderValue(shader, camForwardLoc, &camera.forward, SHADER_UNIFORM_VEC3);
-        SetShaderValue(shader, camRightLoc, &camera.right, SHADER_UNIFORM_VEC3);
-        SetShaderValue(shader, camUpLoc, &camera.up, SHADER_UNIFORM_VEC3);
+        RenderTexture2D *src = (frameIndex % 2 == 0) ? &frameA : &frameB;
+        RenderTexture2D *dst = (frameIndex % 2 == 0) ? &frameB : &frameA;
 
-        BeginDrawing();
-        ClearBackground(RAYWHITE);
+        // pass the source texture as the prev frame.
+        SetShaderValue(shader, frameIndexLoc, &frameIndex, SHADER_UNIFORM_INT);
+        SetShaderValueTexture(shader, prevFrameLoc, src->texture);
+        rlActiveTextureSlot(1);
+        rlEnableTexture(src->texture.id);
+        // Use the shader to draw into the render texture.
+        BeginTextureMode(*dst);
 
         BeginShaderMode(shader);
         DrawRectangle(0, 0, W_WIDTH, W_HEIGHT, WHITE);
         EndShaderMode();
 
+        EndTextureMode();
+
+        // draw the dst render texture to the screen.
+        BeginDrawing();
+        ClearBackground(RAYWHITE);
+
+        DrawTextureRec(dst->texture, (Rectangle){0, 0, W_WIDTH, -W_HEIGHT}, (Vector2){0, 0}, WHITE);
+
         DrawFPS(10, 10);
         EndDrawing();
+
+        frameIndex++;
     }
 
     CloseWindow();

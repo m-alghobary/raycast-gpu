@@ -1,11 +1,17 @@
 #version 330
 
 uniform vec2 resolution;
+
+// Camera info.
 uniform vec3 cameraPos;
 uniform vec3 cameraForward;
 uniform vec3 cameraRight;
 uniform vec3 cameraUp;
 uniform float focalLength;
+
+// Temporal accumulative sampling.
+uniform sampler2D prevFrame;
+uniform int frameIndex;
 
 out vec4 finalColor;
 
@@ -39,13 +45,13 @@ vec3 skyColor = {0.6f, 0.7f, 0.9f};
 vec3 lightPos = {3.0, 10.0, 5.0};
 
 Sphere spheres[] = {
-    Sphere(vec3(0.0, 1.0, 0.0), 2.0, 0),
+    Sphere(vec3(0.0, 2.0, 0.0), 2.0, 0),
     Sphere(vec3(0.0, -101.0, 0.0), 100.0, 1)
 };
 
 Material materials[] = {
-    Material(vec3(1.0, 0.5, 0.5), 0.0, 0.0),
-    Material(vec3(0.5, 0.0, 0.5), 0.1, 0.0),
+    Material(vec3(1.0, 0.2, 0.0), 0.0, 0.0),
+    Material(vec3(0.5, 0.5, 0.5), 0.1, 0.0),
 };
 
 float rand(vec2 n) {
@@ -53,8 +59,9 @@ float rand(vec2 n) {
 }
 
 vec3 rand_vec3(vec2 seed) {
-    float z = rand(seed) * 2.0 - 1.0;
-    float a = rand(seed + 1.0) * 6.2831853;
+    float t = float(frameIndex) * 0.1534;
+    float z = rand(seed + t) * 2.0 - 1.0;
+    float a = rand(seed + t + 0.531) * 6.2831853;
     float r = sqrt(1.0 - z*z);
 
     return vec3(
@@ -140,7 +147,7 @@ vec3 trace_color(vec2 uv) {
         multiplier *= 0.5f;
 
         ray.origin = hit.position + hit.normal * 0.0001; // the small offset to prevent self-intersection.
-        vec3 normal = hit.normal + rand_vec3(uv) * material.roughness;
+        vec3 normal = normalize(hit.normal + rand_vec3(uv + float(i)) * material.roughness);
         ray.direction = reflect(ray.direction, normal);
     }
 
@@ -150,7 +157,17 @@ vec3 trace_color(vec2 uv) {
 void main()
 {
     vec2 uv = to_ndc(gl_FragCoord.xy);
+    vec3 currentColor = trace_color(uv);
 
-    vec3 color = trace_color(uv);
-    finalColor = vec4(color, 1.0);
+    if (frameIndex > 1) {
+        vec2 texUV = gl_FragCoord.xy / resolution;
+        vec3 prevColor = texture(prevFrame, texUV).rgb;
+
+        float n = float(frameIndex);
+        vec3 accum = (prevColor * (n - 1.0) + currentColor) / n;
+
+        finalColor = vec4(accum, 1.0);
+    } else {
+        finalColor = vec4(currentColor, 1.0);
+    }
 }
