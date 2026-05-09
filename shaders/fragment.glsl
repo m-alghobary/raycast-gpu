@@ -41,17 +41,21 @@ struct Material {
     float metallic;
 };
 
-vec3 skyColor = {0.6f, 0.7f, 0.9f};
+vec3 skyColor = {0.1f, 0.1f, 0.2f};
 vec3 lightPos = {3.0, 10.0, 5.0};
 
 Sphere spheres[] = {
-    Sphere(vec3(0.0, 2.0, 0.0), 2.0, 0),
-    Sphere(vec3(0.0, -101.0, 0.0), 100.0, 1)
+    Sphere(vec3(0.0, 1.0, 0.0), 2.0, 0),
+    Sphere(vec3(-5.0, 1.0, 0.0), 2.0, 1),
+    Sphere(vec3(5.0, 1.0, 0.0), 2.0, 2),
+    Sphere(vec3(0.0, -101.0, 0.0), 100.0, 3)
 };
 
 Material materials[] = {
-    Material(vec3(1.0, 0.2, 0.0), 0.0, 0.0),
-    Material(vec3(0.5, 0.5, 0.5), 0.1, 0.0),
+    Material(vec3(0.9, 0.9, 0.9), 0.2, 0.0),
+    Material(vec3(0.9, 0.4, 0.3), 0.2, 0.0),
+    Material(vec3(0.1, 0.1, 0.9), 0.2, 0.0),
+    Material(vec3(0.0, 0.0, 0.0), 0.0, 0.0),
 };
 
 float rand(vec2 n) {
@@ -82,7 +86,7 @@ RayHit trace_ray(Ray ray) {
     float hitDistance = infinity;
     int objectIndex = -1;
 
-    for(int i = 0; i < 2; i++) {
+    for(int i = 0; i < 4; i++) {
         Sphere sphere = spheres[i];
 
         vec3 oc = ray.origin - sphere.center;

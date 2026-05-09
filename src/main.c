@@ -15,7 +15,7 @@ typedef struct {
 } MainCamera;
 
 MainCamera camera = {
-    .position = (Vector3){0.0f, 0.5f, 10.0f},
+    .position = (Vector3){0.0f, 3.5f, 15.0f},
     .fovy = 60.0f,
     .forward = (Vector3){0.0f, 0.0f, -1.0f},
     .right = (Vector3){1.0f, 0.0f, 0.0f},
@@ -99,7 +99,7 @@ bool update_camera(float dt, MainCamera* camera) {
 
 int main() {
     InitWindow(W_WIDTH, W_HEIGHT, "Raycast GPU");
-    SetTargetFPS(60);
+    SetTargetFPS(120);
 
     int frameIndex = 0;
     RenderTexture2D frameA = LoadRenderTexture(W_WIDTH, W_HEIGHT);
